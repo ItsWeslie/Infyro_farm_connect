@@ -17,6 +17,9 @@ public final class APIConstants {
     public static final String CROP_ACTIVITY=BASE_URL+"/crop-activities";
     public static final String EXPENSE=BASE_URL+"/farms/{farmId}/expenses";
     public static final String HARVEST=BASE_URL+"/crop-plantings/{plantingId}/harvest-records";
+
+    public static final String OVERVIEW=BASE_URL+"/overview";
+
     public static final String SUMMARY =BASE_URL+"/farms/{farmId}";
     public static final String CALENDAR=BASE_URL+"/calendar";
 
@@ -72,5 +75,12 @@ public final class APIConstants {
 
     public static final class Calendar {
         public static final String EVENTS="/events";
+    }
+
+    public static final class Overview {
+        public static final String CARDS="/cards";
+        public static final String CROP_PROGRESS="/crop-progress";
+        public static final String RECENT_ACTIVITIES="/recent-activities";
+        public static final String EXPENSE_BREAKDOWN="/expense-breakdown";
     }
 }

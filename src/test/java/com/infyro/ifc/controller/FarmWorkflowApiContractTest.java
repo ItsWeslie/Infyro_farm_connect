@@ -1,7 +1,7 @@
 package com.infyro.ifc.controller;
 
 import com.infyro.ifc.controller.expense.ExpenseController;
-import com.infyro.ifc.controller.farm.FarmSummaryController;
+import com.infyro.ifc.controller.dashboard.FarmSummaryController;
 import com.infyro.ifc.controller.harvest.HarvestRecordController;
 import com.infyro.ifc.dto.expense.ExpenseRequest;
 import com.infyro.ifc.dto.expense.ExpenseResponse;

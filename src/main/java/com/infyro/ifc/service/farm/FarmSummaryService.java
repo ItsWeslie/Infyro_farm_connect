@@ -7,6 +7,9 @@ import com.infyro.ifc.enums.HarvestUnit;
 import com.infyro.ifc.exception.FarmNotFoundException;
 import com.infyro.ifc.model.Farm;
 import com.infyro.ifc.repository.*;
+import com.infyro.ifc.repository.projectionInterface.CategoryTotal;
+import com.infyro.ifc.repository.projectionInterface.StatusCount;
+import com.infyro.ifc.repository.projectionInterface.UnitTotal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -40,7 +43,7 @@ public class FarmSummaryService {
 
         long totalFields = fieldRepo.countByFarm(farmId, email);
 
-        List<CropPlantingRepo.StatusCount> plantingTotals =
+        List<StatusCount> plantingTotals =
                 cropPlantingRepo.countByFarmGroupedByStatus(farmId, email);
 
         Map<CropPlantingStatus, Long> plantingCounts = plantingCounts(plantingTotals);
@@ -51,13 +54,13 @@ public class FarmSummaryService {
                 .mapToLong(Long::longValue)
                 .sum();
 
-        List<ExpenseRepo.CategoryTotal> expenseTotals =
+        List<CategoryTotal> expenseTotals =
                 expenseRepo.summarizeByFarm(farmId, email, null, null);
 
         Map<ExpenseCategory, BigDecimal> expensesByCategory = expenseTotalsByCategory(expenseTotals);
         BigDecimal totalExpenses = sumExpenseTotals(expenseTotals);
 
-        List<HarvestRecordRepo.UnitTotal> harvestTotals =
+        List<UnitTotal> harvestTotals =
                 harvestRecordRepo.summarizeByFarm(farmId, email, null, null);
 
         Map<HarvestUnit, BigDecimal> harvestsByUnit = harvestTotalsByUnit(harvestTotals);
@@ -83,7 +86,7 @@ public class FarmSummaryService {
         getOwnedFarm(farmId, email);
         validateDateRange(from, to);
 
-        List<ExpenseRepo.CategoryTotal> totals =
+        List<CategoryTotal> totals =
                 expenseRepo.summarizeByFarm(farmId, email, from, to);
 
         Map<ExpenseCategory, BigDecimal> byCategory = expenseTotalsByCategory(totals);
@@ -118,7 +121,7 @@ public class FarmSummaryService {
         getOwnedFarm(farmId, email);
         validateDateRange(from, to);
 
-        List<HarvestRecordRepo.UnitTotal> totals =
+        List<UnitTotal> totals =
                 harvestRecordRepo.summarizeByFarm(farmId, email, from, to);
 
         Map<HarvestUnit, BigDecimal> quantityByUnit = harvestTotalsByUnit(totals);
@@ -171,7 +174,7 @@ public class FarmSummaryService {
     }
 
     private Map<CropPlantingStatus, Long> plantingCounts(
-            List<CropPlantingRepo.StatusCount> totals) {
+            List<StatusCount> totals) {
 
         Map<CropPlantingStatus, Long> counts = new EnumMap<>(CropPlantingStatus.class);
 
@@ -179,7 +182,7 @@ public class FarmSummaryService {
             counts.put(status, 0L);
         }
 
-        for (CropPlantingRepo.StatusCount total : totals) {
+        for (StatusCount total : totals) {
             if (total.getStatus() != null && total.getTotal() != null) {
                 counts.put(total.getStatus(), total.getTotal());
             }
@@ -189,11 +192,11 @@ public class FarmSummaryService {
     }
 
     private Map<ExpenseCategory, BigDecimal> expenseTotalsByCategory(
-            List<ExpenseRepo.CategoryTotal> totals) {
+            List<CategoryTotal> totals) {
 
         Map<ExpenseCategory, BigDecimal> result = new EnumMap<>(ExpenseCategory.class);
 
-        for (ExpenseRepo.CategoryTotal total : totals) {
+        for (CategoryTotal total : totals) {
             if (total.getCategory() != null && total.getTotal() != null) {
                 result.put(total.getCategory(), total.getTotal());
             }
@@ -201,17 +204,17 @@ public class FarmSummaryService {
         return result;
     }
 
-    private BigDecimal sumExpenseTotals(List<ExpenseRepo.CategoryTotal> totals) {
+    private BigDecimal sumExpenseTotals(List<CategoryTotal> totals) {
         return totals.stream()
-                .map(ExpenseRepo.CategoryTotal::getTotal)
+                .map(CategoryTotal::getTotal)
                 .filter(value -> value != null)
                 .reduce(ZERO, BigDecimal::add);
     }
 
     private Map<HarvestUnit, BigDecimal> harvestTotalsByUnit(
-            List<HarvestRecordRepo.UnitTotal> totals) {
+            List<UnitTotal> totals) {
         Map<HarvestUnit, BigDecimal> result = new EnumMap<>(HarvestUnit.class);
-        for (HarvestRecordRepo.UnitTotal total : totals) {
+        for (UnitTotal total : totals) {
             if (total.getUnit() != null && total.getTotal() != null) {
                 result.put(total.getUnit(), total.getTotal());
             }

@@ -42,4 +42,11 @@ public interface FieldRepo extends JpaRepository<Field, Long> {
     """)
     Optional<Field> findOwnedFieldForUpdate(@Param("fieldId") Long fieldId,
                                             @Param("email") String email);
+
+    @Query("""
+    SELECT COUNT(f)
+    FROM Field f
+    WHERE f.farm.owner.email = :email
+    """)
+    long countTotalFieldsByOwnerEmail(@Param("email") String email);
 }

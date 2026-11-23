@@ -1,4 +1,4 @@
-package com.infyro.ifc.controller.farm;
+package com.infyro.ifc.controller.dashboard;
 
 import com.infyro.ifc.api.APIConstants;
 import com.infyro.ifc.dto.farm.*;

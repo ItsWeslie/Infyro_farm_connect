@@ -1,6 +1,6 @@
 package com.infyro.ifc.controller;
 
-import com.infyro.ifc.controller.farm.FarmSummaryController;
+import com.infyro.ifc.controller.dashboard.FarmSummaryController;
 import com.infyro.ifc.dto.farm.ExpenseSummaryResponse;
 import com.infyro.ifc.dto.farm.FarmSummaryResponse;
 import com.infyro.ifc.dto.farm.HarvestSummaryResponse;

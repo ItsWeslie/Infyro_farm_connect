@@ -1,12 +1,13 @@
 package com.infyro.ifc.repository;
 
-import com.infyro.ifc.enums.HarvestUnit;
+
 import com.infyro.ifc.model.HarvestRecord;
+import com.infyro.ifc.repository.projectionInterface.HarvestSummaryProjection;
+import com.infyro.ifc.repository.projectionInterface.UnitTotal;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -43,9 +44,23 @@ public interface HarvestRecordRepo extends JpaRepository<HarvestRecord, Long> {
     boolean existsByCropPlanting_Id(Long plantingId);
     boolean existsByCropPlanting_Field_Farm_Id(Long farmId);
 
-    interface UnitTotal {
-        HarvestUnit getUnit();
-        BigDecimal getTotal();
-        Long getRecordCount();
-    }
+    @Query("""
+    SELECT
+        COUNT(h) AS totalHarvestRecords,
+        COUNT(
+            CASE
+                WHEN h.harvestDate >= :startDate
+                 AND h.harvestDate <= :endDate
+                THEN 1
+            END
+        ) AS totalHarvestRecordsCurrentMonth
+    FROM HarvestRecord h
+    WHERE h.cropPlanting.field.farm.owner.email = :email
+      AND h.voided = false
+    """)
+    HarvestSummaryProjection getHarvestSummaryByOwnerEmail(
+            @Param("email") String email,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
 }

@@ -15,6 +15,7 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class CropPlantingEventProvider implements CalendarEventProvider {
+
     private static final List<CropPlantingStatus> HARVEST_REMINDER_STATUSES =
             List.of(CropPlantingStatus.PLANNED, CropPlantingStatus.ACTIVE, CropPlantingStatus.HARVESTING);
 

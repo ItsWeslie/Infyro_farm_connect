@@ -2,7 +2,11 @@ package com.infyro.ifc.repository;
 
 import com.infyro.ifc.enums.CropPlantingStatus;
 import com.infyro.ifc.model.CropPlanting;
+import com.infyro.ifc.repository.projectionInterface.CropProgressProjection;
+import com.infyro.ifc.repository.projectionInterface.PlantingCountProjection;
+import com.infyro.ifc.repository.projectionInterface.StatusCount;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -29,7 +33,7 @@ public interface CropPlantingRepo extends JpaRepository<CropPlanting, Long> {
         GROUP BY cp.status
     """)
     List<StatusCount> countByFarmGroupedByStatus(@Param("farmId") Long farmId,
-                                                  @Param("email") String email);
+                                                 @Param("email") String email);
 
     Optional<CropPlanting> findByIdAndField_Farm_Owner_Email(Long id, String email);
 
@@ -70,8 +74,37 @@ public interface CropPlantingRepo extends JpaRepository<CropPlanting, Long> {
             @Param("plannedStatus") CropPlantingStatus plannedStatus,
             @Param("harvestStatuses") Collection<CropPlantingStatus> harvestStatuses);
 
-    interface StatusCount {
-        CropPlantingStatus getStatus();
-        Long getTotal();
-    }
+    @Query("""
+    SELECT
+        COUNT(cp) AS totalPlantings,
+        COUNT(CASE
+                WHEN cp.status IN :statuses THEN 1
+                END) AS totalActivePlantings
+    FROM CropPlanting cp
+    WHERE cp.field.farm.owner.email = :email
+    """)
+    PlantingCountProjection getPlantingCountsByOwnerEmail(
+            @Param("email") String email,
+            @Param("statuses") Collection<CropPlantingStatus> statuses
+    );
+
+    @Query("""
+    SELECT
+        crop.name AS cropName,
+        field.fieldName AS fieldName,
+        cp.cropArea AS cropArea,
+        cp.expectedHarvestOn AS harvestDate,
+        farm.farmName AS farmName,
+        cp.status AS cropPlantingStatus
+    FROM CropPlanting cp
+    JOIN cp.field field
+    JOIN field.farm farm
+    JOIN cp.cropType crop
+    WHERE farm.owner.email = :email
+    ORDER BY cp.updatedAt DESC, cp.id DESC
+""")
+    List<CropProgressProjection> findCropProgress(
+            @Param("email") String email,
+            Pageable pageable
+    );
 }
