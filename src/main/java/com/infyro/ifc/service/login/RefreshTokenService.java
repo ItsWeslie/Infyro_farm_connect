@@ -1,5 +1,6 @@
 package com.infyro.ifc.service.login;
 
+import com.infyro.ifc.dto.auth.TokenResponse;
 import com.infyro.ifc.enums.UserType;
 import com.infyro.ifc.model.RefreshToken;
 import com.infyro.ifc.model.User;
@@ -49,9 +50,7 @@ public class RefreshTokenService {
 
 
     @Transactional
-    public ResponseEntity<com.infyro.ifc.dto.auth.TokenResponse> issue(
-            User user
-    ) {
+    public ResponseEntity<TokenResponse> issue(User user) {
 
         String authenticatedPasswordHash = user.getPassword();
 
