@@ -20,6 +20,7 @@ import java.time.LocalDate;
 public class DashboardNotification {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(updatable = false)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

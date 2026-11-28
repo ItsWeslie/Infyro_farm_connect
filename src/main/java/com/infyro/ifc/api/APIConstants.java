@@ -30,6 +30,9 @@ public final class APIConstants {
         public static final String SIGNUP="/signup";
         public static final String REFRESH="/refresh";
         public static final String LOGOUT_ALL="/logout-all";
+        public static final String FORGOT_PASSWORD="/forgot-password";
+        public static final String VERIFY_OTP="/verify-otp";
+        public static final String RESET_PASSWORD="/reset-password";
     }
     public static final class Farm {
         public static final String CREATE="/create";
