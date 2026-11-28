@@ -24,4 +24,13 @@ public interface RefreshTokenRepo extends JpaRepository<RefreshToken, Long> {
     int revokeAllForUser(@Param("userId") Long userId, @Param("now") Instant now);
 
     boolean existsByFamilyIdAndRevokedAtIsNullAndExpiresAtAfter(String familyId, Instant now);
+
+    @Query("""
+        SELECT t.user.id
+        FROM RefreshToken t
+        WHERE t.tokenHash = :hash
+        """)
+    Optional<Long> findUserIdByHash(
+            @Param("hash") String hash
+    );
 }
