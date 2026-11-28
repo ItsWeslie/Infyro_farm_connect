@@ -103,11 +103,16 @@ public class SecurityConfig {
                         .accessDeniedHandler(deniedHandler))
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(org.springframework.http.HttpMethod.OPTIONS,"/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS,"/**").permitAll()
                         .requestMatchers(APIConstants.AUTH + APIConstants.Auth.LOGIN,
                                 APIConstants.AUTH + APIConstants.Auth.SIGNUP,
                                 APIConstants.AUTH + APIConstants.Auth.REFRESH,
                                 APIConstants.AUTH + APIConstants.Auth.LOGOUT).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                APIConstants.AUTH + APIConstants.Auth.FORGOT_PASSWORD,
+                                APIConstants.AUTH + APIConstants.Auth.VERIFY_OTP,
+                                APIConstants.AUTH + APIConstants.Auth.RESET_PASSWORD).permitAll()
                         .requestMatchers(APIConstants.USER + "/**").hasRole("USER")
                         .anyRequest().authenticated())
 

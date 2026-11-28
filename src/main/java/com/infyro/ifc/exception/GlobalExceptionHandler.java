@@ -77,11 +77,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleResponseStatusException(ResponseStatusException e) {
         HttpStatus status = HttpStatus.valueOf(e.getStatusCode().value());
         String code = switch (status) {
+
             case BAD_REQUEST -> "BAD_REQUEST";
+
             case UNAUTHORIZED -> "UNAUTHORIZED";
+
             case FORBIDDEN -> "FORBIDDEN";
+
             case NOT_FOUND -> "NOT_FOUND";
+
             case CONFLICT -> "CONFLICT";
+
+            case TOO_MANY_REQUESTS -> "TOO_MANY_REQUESTS";
+
+            case SERVICE_UNAVAILABLE -> "SERVICE_UNAVAILABLE";
+
             default -> "REQUEST_FAILED";
         };
         String message = e.getReason() == null ? status.getReasonPhrase() : e.getReason();
@@ -118,7 +128,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(EmailDeliveryException.class)
     public ResponseEntity<ApiErrorResponse> handleEmailDeliveryException(EmailDeliveryException e) {
-        return error(HttpStatus.BAD_REQUEST, "EMAIL_DELIVERY", e.getMessage());
+        return error(HttpStatus.SERVICE_UNAVAILABLE,
+                "EMAIL_DELIVERY_FAILED",
+                "Unable to deliver email at this time");
+    }
+
+    @ExceptionHandler(InvalidOtpException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidOtpException(InvalidOtpException e) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_OTP", e.getMessage());
     }
 
     private ResponseEntity<ApiErrorResponse> error(HttpStatus status, String code, String message) {

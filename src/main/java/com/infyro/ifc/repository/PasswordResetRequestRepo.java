@@ -1,7 +1,9 @@
 package com.infyro.ifc.repository;
 
 import com.infyro.ifc.model.PasswordResetRequest;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,5 +55,16 @@ public interface PasswordResetRequestRepo
     int revokeActiveRequests(
             @Param("userId") Long userId,
             @Param("now") Instant now
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT p FROM PasswordResetRequest p
+        WHERE p.user.id = :userId
+        ORDER BY p.createdAt DESC, p.id DESC
+        LIMIT 1
+        """)
+    Optional<PasswordResetRequest> findLatestRequest(
+            @Param("userId") Long userId
     );
 }
