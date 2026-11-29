@@ -35,8 +35,8 @@ For example, the environment variables `APP_RATELIMIT_LOGIN_CAPACITY` and
 such as `15m`). Each property is independent; omitted values retain defaults.
 Capacities and periods must be positive.
 
-These settings are registered but are not consumed by the legacy rate limiter
-until the service migration is completed.
+All authentication endpoints now consume these policies through the Bucket4j-backed
+`RateLimitService`.
 
 ### Local rate-limit bucket storage
 
@@ -56,4 +56,9 @@ policy period. Active buckets may still be evicted under size pressure; eviction
 or process restart resets their state. This local storage is suitable for a
 single backend instance, not a shared distributed security boundary.
 
-The new store is registered but not yet used by the legacy rate limiter.
+The rate limiter uses interval refill anchored to bucket creation rather than
+restarting the old fixed window at the first request after expiration. Login
+reserves a permit before authentication, retains it for authentication failures,
+and resets the bucket after success. Other runtime failures refund the permit.
+Concurrent successful logins may clear state shared with in-flight attempts.
+All existing thresholds and HTTP 429 error responses are preserved.

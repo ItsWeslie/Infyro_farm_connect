@@ -3,6 +3,7 @@ package com.infyro.ifc.controller.auth;
 import com.infyro.ifc.api.APIConstants;
 import com.infyro.ifc.dto.auth.TokenResponse;
 import com.infyro.ifc.security.CsrfCookieValidator;
+import com.infyro.ifc.enums.RateLimitPolicy;
 import com.infyro.ifc.security.RateLimitService;
 import com.infyro.ifc.service.login.RefreshTokenService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,7 +23,7 @@ public class RefreshController {
     public ResponseEntity<TokenResponse> refresh(HttpServletRequest request) {
         csrf.validate(request);
         String ip = request.getRemoteAddr();
-        rateLimits.check("refresh:" + ip, 30, 3600);
+        rateLimits.check(RateLimitPolicy.REFRESH, ip);
         return refreshTokens.rotate(request);
     }
 }

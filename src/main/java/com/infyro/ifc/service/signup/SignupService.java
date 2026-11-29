@@ -5,6 +5,7 @@ import com.infyro.ifc.dto.auth.SignupRequest;
 import com.infyro.ifc.exception.UserAlreadyExistsException;
 import com.infyro.ifc.model.User;
 import com.infyro.ifc.repository.UserRepo;
+import com.infyro.ifc.enums.RateLimitPolicy;
 import com.infyro.ifc.security.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,7 +27,7 @@ public class SignupService {
 
     @Transactional
     public ResponseEntity<ApiResponse> signup(@Valid SignupRequest request, HttpServletRequest servletRequest) {
-        rateLimits.check("signup:" + servletRequest.getRemoteAddr(), 5, 3600);
+        rateLimits.check(RateLimitPolicy.SIGNUP, servletRequest.getRemoteAddr());
         if (userRepo.existsByEmail(request.email()))
             throw new UserAlreadyExistsException("User already exists with this email address");
         User user = User.builder().username(request.name()).email(request.email())

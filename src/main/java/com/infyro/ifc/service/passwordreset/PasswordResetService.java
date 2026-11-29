@@ -11,6 +11,7 @@ import com.infyro.ifc.model.PasswordResetRequest;
 import com.infyro.ifc.model.User;
 import com.infyro.ifc.repository.PasswordResetRequestRepo;
 import com.infyro.ifc.repository.UserRepo;
+import com.infyro.ifc.enums.RateLimitPolicy;
 import com.infyro.ifc.security.RateLimitService;
 import com.infyro.ifc.service.login.RefreshTokenService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -364,18 +365,10 @@ public class PasswordResetService {
             String ip
     ) {
 
-        rateLimitService.check(
-                "forgot-password:ip:" + ip,
-                10,
-                3600
-        );
+        rateLimitService.check(RateLimitPolicy.FORGOT_PASSWORD_IP, ip);
 
-        rateLimitService.check(
-                "forgot-password:email:"
-                        + email.toLowerCase(Locale.ROOT),
-                3,
-                900
-        );
+        rateLimitService.check(RateLimitPolicy.FORGOT_PASSWORD_EMAIL,
+                email.toLowerCase(Locale.ROOT));
     }
 
     private void checkVerifyOtpRateLimit(
@@ -383,18 +376,10 @@ public class PasswordResetService {
             String ip
     ) {
 
-        rateLimitService.check(
-                "verify-otp:ip:" + ip,
-                20,
-                900
-        );
+        rateLimitService.check(RateLimitPolicy.VERIFY_OTP_IP, ip);
 
-        rateLimitService.check(
-                "verify-otp:email:"
-                        + email.toLowerCase(Locale.ROOT),
-                10,
-                900
-        );
+        rateLimitService.check(RateLimitPolicy.VERIFY_OTP_EMAIL,
+                email.toLowerCase(Locale.ROOT));
     }
 
     private void checkResetPasswordRateLimit(
@@ -402,17 +387,9 @@ public class PasswordResetService {
             String ip
     ) {
 
-        rateLimitService.check(
-                "reset-password:ip:" + ip,
-                10,
-                900
-        );
+        rateLimitService.check(RateLimitPolicy.RESET_PASSWORD_IP, ip);
 
-        rateLimitService.check(
-                "reset-password:token:" + tokenHash,
-                5,
-                900
-        );
+        rateLimitService.check(RateLimitPolicy.RESET_PASSWORD_TOKEN, tokenHash);
     }
 
 
