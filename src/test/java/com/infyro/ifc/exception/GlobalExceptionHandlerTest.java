@@ -6,6 +6,17 @@ import org.springframework.core.MethodParameter;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.server.ResponseStatusException;
@@ -50,6 +61,42 @@ class GlobalExceptionHandlerTest {
         assertEquals(1, response.getBody().fieldErrors().size());
         assertEquals("amount", response.getBody().fieldErrors().getFirst().field());
         assertEquals("must be greater than zero", response.getBody().fieldErrors().getFirst().message());
+    }
+
+    @Test
+    void unsupportedMethodReturns405AndPreservesAllowHeader() {
+        ResponseEntity<ApiErrorResponse> response = handler.handleMethodNotSupported(
+                new HttpRequestMethodNotSupportedException("GET", List.of("POST")));
+
+        assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
+        assertEquals(Set.of(HttpMethod.POST), response.getHeaders().getAllow());
+        assertNotNull(response.getBody());
+        assertEquals(405, response.getBody().status());
+        assertEquals("METHOD_NOT_ALLOWED", response.getBody().code());
+        assertEquals("Request method 'GET' is not supported", response.getBody().message());
+        assertEquals(List.of(), response.getBody().fieldErrors());
+    }
+
+    @Test
+    void mvcRoutesUnsupportedMethodToStructured405Handler() throws Exception {
+        MockMvcBuilders.standaloneSetup(new MethodFixture())
+                .setControllerAdvice(handler)
+                .build()
+                .perform(get("/test/post-only"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", "POST"))
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.message").value("Request method 'GET' is not supported"))
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
+    }
+
+    @RestController
+    static class MethodFixture {
+        @PostMapping("/test/post-only")
+        public String submit() {
+            return "ok";
+        }
     }
 
     @Test
