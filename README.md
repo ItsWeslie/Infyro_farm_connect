@@ -141,6 +141,33 @@ a valid submission or sending mail. The global limit provides an additional
 bound on contact traffic, not a guarantee of email-provider quota compliance.
 The existing in-memory rate-limiter limitations also apply.
 
-Only the request contract and policy configuration are introduced in this step.
-The controller, public security permission, service, persistence decision
-and email delivery are pending. No contact endpoint is exposed yet.
+The contact service and email templates are implemented. The REST controller
+and public security permission are pending. No contact endpoint is exposed yet.
+
+### Contact email workflow
+
+The contact form is email-only; no enquiry table is introduced. The team
+recipient defaults to the current landing-page address:
+
+```properties
+app.contact.team-email=info@infyroinc.com
+```
+
+Override with `APP_CONTACT_TEAMEMAIL` when necessary. The existing email
+provider is used for both messages. The service checks all three rate limits
+before attempting delivery, sends the team notification first, and sends a
+fixed-content acknowledgement only if the first send returns successfully.
+
+The team message uses the visitor email as Reply-To. The acknowledgement uses
+the team mailbox as Reply-To and contains no visitor-controlled name, subject
+or message content. Both have HTML and plain-text variants. User-supplied
+content in the team HTML is escaped.
+
+The two sends are synchronous for now. A team send failure propagates through
+the existing email error handler; an acknowledgement failure is logged without
+personal data and does not turn an accepted enquiry into a failed submission.
+SMTP acceptance does not guarantee inbox delivery. With no database or durable
+queue, acknowledgement retries and guaranteed delivery are not provided.
+Rate limits reduce abuse but do not prove the submitted email belongs to the
+visitor. Configure SMTP connection/read/write timeouts and consider a bot
+challenge if abuse occurs.
