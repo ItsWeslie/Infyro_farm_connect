@@ -1,5 +1,7 @@
 package com.infyro.ifc.service.expense;
 
+import com.infyro.ifc.cache.EvictOverviewCaches;
+
 import com.infyro.ifc.dto.api.ApiResponse;
 import com.infyro.ifc.dto.expense.*;
 import com.infyro.ifc.exception.CropPlantingNotFoundException;
@@ -29,6 +31,7 @@ public class ExpenseService {
     private final CropPlantingRepo cropPlantingRepo;
     private final ExpenseMapper expenseMapper;
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<ExpenseResponse> createExpense(Long farmId, String email, ExpenseRequest request) {
 
@@ -102,6 +105,7 @@ public class ExpenseService {
 
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p2)")
     @Transactional
     public ResponseEntity<ApiResponse> deleteExpenseByIdAndFarmId(Long id,Long farmId ,String email) {
 

@@ -1,5 +1,7 @@
 package com.infyro.ifc.service.crop;
 
+import com.infyro.ifc.cache.EvictOverviewCaches;
+
 import com.infyro.ifc.dto.api.ApiResponse;
 import com.infyro.ifc.dto.crop.CropPlantingRequest;
 import com.infyro.ifc.dto.crop.CropPlantingResponse;
@@ -39,6 +41,7 @@ public class CropPlantingService {
     private final HarvestRecordRepo harvestRecordRepo;
     private final CropActivityLogRepo activityLogRepository;
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<CropPlantingResponse> create(Long fieldId, String email,
                                                        CropPlantingRequest request) {
@@ -105,6 +108,7 @@ public class CropPlantingService {
         return ResponseEntity.ok(cropPlantingMapper.toResponse(planting));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<CropPlantingResponse> update(Long id, String email, CropPlantingRequest request) {
 
@@ -168,6 +172,7 @@ public class CropPlantingService {
         return ResponseEntity.ok(cropPlantingMapper.toResponse(plantingRepository.save(planting)));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<CropPlantingResponse> updateStatus(Long id, String email, CropPlantingStatus newStatus) {
 
@@ -193,6 +198,7 @@ public class CropPlantingService {
         return ResponseEntity.ok(cropPlantingMapper.toResponse(plantingRepository.save(planting)));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<ApiResponse> delete(Long id, String email) {
 

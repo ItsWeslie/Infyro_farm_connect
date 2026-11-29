@@ -1,5 +1,7 @@
 package com.infyro.ifc.service.crop;
 
+import com.infyro.ifc.cache.EvictOverviewCaches;
+
 import com.infyro.ifc.dto.api.ApiResponse;
 import com.infyro.ifc.dto.crop.CropTypeRequest;
 import com.infyro.ifc.dto.crop.CropTypeResponse;
@@ -29,6 +31,7 @@ public class CropTypeService {
     private final FarmRepo farmRepo;
     private final CropTypeMapper cropTypeMapper;
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<CropTypeResponse> create(Long farmId,
                                                    String email,
@@ -72,6 +75,7 @@ public class CropTypeService {
                 cropTypeMapper.toResponse(getCropType(farmId, id, email)));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p2)")
     @Transactional
     public ResponseEntity<CropTypeResponse> update(Long farmId,
                                                    Long id,
@@ -90,6 +94,7 @@ public class CropTypeService {
                 .toResponse(cropTypeRepo.save(cropType)));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p2)")
     @Transactional
     public ResponseEntity<ApiResponse> delete(Long farmId, Long id, String email) {
 

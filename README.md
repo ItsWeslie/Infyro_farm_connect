@@ -62,3 +62,55 @@ reserves a permit before authentication, retains it for authentication failures,
 and resets the bucket after success. Other runtime failures refund the permit.
 Concurrent successful logins may clear state shared with in-flight attempts.
 All existing thresholds and HTTP 429 error responses are preserved.
+
+
+## Application caching
+
+Spring Cache uses four explicitly registered, bounded Caffeine caches for the
+dashboard overview. This cache manager is independent of the Bucket4j security
+bucket store. The dashboard read-side caches and write-side invalidation are now integrated.
+
+Optional configuration (defaults shown):
+
+```properties
+app.cache.enabled=true
+app.cache.overview-cards.maximum-size=1000
+app.cache.overview-cards.ttl=60s
+app.cache.crop-progress.maximum-size=1000
+app.cache.crop-progress.ttl=60s
+app.cache.expense-breakdown.maximum-size=1000
+app.cache.expense-breakdown.ttl=60s
+app.cache.recent-activity.maximum-size=1000
+app.cache.recent-activity.ttl=30s
+```
+
+Set `APP_CACHE_ENABLED=false` to disable application caching without disabling
+rate limiting. Each cache expires entries after writing, rejects null values
+and records local cache statistics. The entry limits are not byte-based limits.
+
+Ordinary cache puts, evictions and clears are deferred to successful transaction
+commit through Spring's transaction-aware cache manager. Immediate operations
+(including atomic loading via get(key, Callable)) are not deferred. The dashboard
+integration must use authenticated owner-scoped keys, account for date-sensitive
+queries, and explicitly invalidate affected entries after database writes.
+Do not cache authentication credentials, OTPs or session state.
+
+
+### Dashboard cache integration
+
+`DashboardOverviewService` delegates to `DashboardOverviewQueryService`, which
+caches DTOs using `OverviewCacheKey` (authenticated owner's exact email and
+server-local date). Date-sensitive aggregations use the same date as the key.
+The date changes the key at midnight; old keys expire normally.
+
+Successful mutations in FarmService, FieldService, CropTypeService,
+CropPlantingService, CropActivityLogService, ExpenseService and
+HarvestRecordService conservatively evict all four overview entries for the
+affected owner using `@EvictOverviewCaches`. Read-only methods do not evict.
+Ordinary eviction is transaction-aware. No global cache clears are used.
+
+This is local cache-aside, not strict database/cache atomic consistency.
+A concurrent cache miss may repopulate a stale snapshot after invalidation,
+and a write crossing midnight may target the previous date if eviction was
+scheduled before commit. The short TTL bounds normal stale entries. External
+database writes or future write paths require explicit invalidation or rely on TTL.
