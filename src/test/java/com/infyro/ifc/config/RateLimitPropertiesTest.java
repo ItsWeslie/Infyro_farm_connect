@@ -29,6 +29,9 @@ class RateLimitPropertiesTest {
             assertLimit(properties, RateLimitPolicy.VERIFY_OTP_EMAIL, 10, 15);
             assertLimit(properties, RateLimitPolicy.RESET_PASSWORD_IP, 10, 15);
             assertLimit(properties, RateLimitPolicy.RESET_PASSWORD_TOKEN, 5, 15);
+            assertLimit(properties, RateLimitPolicy.CONTACT_IP, 5, 60);
+            assertLimit(properties, RateLimitPolicy.CONTACT_EMAIL, 3, 60);
+            assertLimit(properties, RateLimitPolicy.CONTACT_GLOBAL, 20, 60);
         });
     }
 

@@ -114,3 +114,33 @@ A concurrent cache miss may repopulate a stale snapshot after invalidation,
 and a write crossing midnight may target the previous date if eviction was
 scheduled before commit. The short TTL bounds normal stale entries. External
 database writes or future write paths require explicit invalidation or rely on TTL.
+
+
+## Contact Us (in progress)
+
+The planned public endpoint is `POST /ifc/v1/contact`. Its request contains
+`name` (1–100 characters), `email` (valid address, up to 254 characters),
+`subject` (one of the existing landing-page labels) and `message`
+(1–2000 characters). Blank values are rejected. Subject labels are General
+enquiry, Product support, Feedback or suggestion, Partnership or collaboration,
+and Other.
+
+Initial configurable limits:
+
+```properties
+app.rate-limit.contact-ip.capacity=5
+app.rate-limit.contact-ip.period=1h
+app.rate-limit.contact-email.capacity=3
+app.rate-limit.contact-email.period=1h
+app.rate-limit.contact-global.capacity=20
+app.rate-limit.contact-global.period=1h
+```
+
+Apply the IP, normalized email and shared global policies before processing
+a valid submission or sending mail. The global limit provides an additional
+bound on contact traffic, not a guarantee of email-provider quota compliance.
+The existing in-memory rate-limiter limitations also apply.
+
+Only the request contract and policy configuration are introduced in this step.
+The controller, public security permission, service, persistence decision
+and email delivery are pending. No contact endpoint is exposed yet.
