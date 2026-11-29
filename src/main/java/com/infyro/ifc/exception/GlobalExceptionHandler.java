@@ -1,6 +1,7 @@
 package com.infyro.ifc.exception;
 
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 import com.infyro.ifc.dto.api.ApiErrorResponse;
 import com.infyro.ifc.dto.api.ApiFieldError;
@@ -68,6 +69,17 @@ public class GlobalExceptionHandler {
                 "VALIDATION_ERROR",
                 "Request validation failed",
                 fieldErrors));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(e.getHeaders())
+                .body(new ApiErrorResponse(
+                        HttpStatus.METHOD_NOT_ALLOWED.value(),
+                        "METHOD_NOT_ALLOWED",
+                        "Request method '" + e.getMethod() + "' is not supported",
+                        List.of()));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
