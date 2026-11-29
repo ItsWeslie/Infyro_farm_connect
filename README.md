@@ -37,3 +37,23 @@ Capacities and periods must be positive.
 
 These settings are registered but are not consumed by the legacy rate limiter
 until the service migration is completed.
+
+### Local rate-limit bucket storage
+
+`BucketFactory` creates full, interval-refilled Bucket4j buckets.
+`BucketStore` abstracts storage; `CaffeineBucketStore` keeps security buckets
+separate from the future application cache.
+
+Optional property (default shown):
+
+```properties
+app.rate-limit.maximum-buckets=100000
+```
+
+The environment equivalent is `APP_RATELIMIT_MAXIMUMBUCKETS`.
+Idle buckets expire after the greater of two hours or the longest configured
+policy period. Active buckets may still be evicted under size pressure; eviction
+or process restart resets their state. This local storage is suitable for a
+single backend instance, not a shared distributed security boundary.
+
+The new store is registered but not yet used by the legacy rate limiter.

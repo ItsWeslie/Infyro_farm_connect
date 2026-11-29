@@ -23,6 +23,14 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "app.rate-limit")
 public class RateLimitProperties {
 
+    /**
+     * Maximum number of security buckets held by the local cache.
+     */
+    @Positive
+    @Setter
+    private long maximumBuckets = 100_000;
+
+
     @Valid
     private final Limit login =
             new Limit(5, Duration.ofMinutes(15));
