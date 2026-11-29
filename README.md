@@ -197,3 +197,55 @@ queue, acknowledgement retries and guaranteed delivery are not provided.
 Rate limits reduce abuse but do not prove the submitted email belongs to the
 visitor. Configure SMTP connection/read/write timeouts and consider a bot
 challenge if abuse occurs.
+
+
+## Local verification checklist
+
+The contact feature branch includes the rate-limit and application-cache branches.
+Use Java 21 and the Maven wrapper from the repository root. On Windows PowerShell:
+
+```powershell
+.\mvnw.cmd clean test "-Dtest=RateLimitPropertiesTest,RateLimitServiceTest,BucketFactoryTest,CaffeineBucketStoreTest,RateLimitIntegrationTest"
+.\mvnw.cmd test "-Dtest=CacheConfigTest,OverviewCacheIntegrationTest"
+.\mvnw.cmd test "-Dtest=ContactRequestTest,ContactServiceTest,ContactIntegrationTest,ContactGlobalLimitIntegrationTest"
+```
+
+On macOS/Linux use `./mvnw` in place of `.\mvnw.cmd`.
+The integration tests activate the test profile, use isolated H2 databases and
+mock email delivery. They do not require live Gmail credentials or MySQL.
+Run with no production environment overrides. Full regression suite:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+Inspect `target/surefire-reports` for failures. The previous full regression
+run failed in other test classes; targeted tests do not replace that gate.
+
+### Manual contact and email smoke test
+
+Start the backend with your local development database and mail settings, not
+the automated test profile. Set `APP_CONTACT_TEAMEMAIL` to a mailbox you control,
+and use a second address you control for the visitor. This will send real mail.
+Use the frontend branch `feature/contact-us-frontend`, set
+`VITE_API_BASE_URL=http://localhost:8080`, and start Vite with `npm run dev`.
+The backend allowed origin must match the Vite origin (normally
+`http://localhost:5173`).
+
+Send one valid enquiry and verify:
+- HTTP 200, loading state, success toast, and cleared form.
+- Team message arrives with the submitted fields and visitor Reply-To.
+- Acknowledgement arrives with fixed text and team Reply-To.
+- Both templates render with the configured logo and readable fallback text.
+- Invalid fields prevent submission and a failed request keeps the form intact.
+- The contact request carries no Authorization header or session cookies.
+
+For manual rate-limit testing, use a controlled local mailbox and temporarily
+lower the contact limit to avoid sending unnecessary email. The mock-based
+tests already exercise IP, email and global limits without real delivery.
+Restore the defaults after testing.
+
+For dashboard caching, sign in to a local test account, load the overview,
+create a farm, then load it again and verify the farm count updates. Repeat
+with a second account to check owner isolation. Automated cache tests inspect
+native Caffeine hit statistics, commit/rollback behaviour and date-scoped keys.
