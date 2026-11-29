@@ -1,5 +1,7 @@
 package com.infyro.ifc.service.farm;
 
+import com.infyro.ifc.cache.EvictOverviewCaches;
+
 import com.infyro.ifc.dto.api.ApiResponse;
 import com.infyro.ifc.dto.farm.FarmRequest;
 import com.infyro.ifc.dto.farm.FarmResponse;
@@ -32,6 +34,7 @@ public class FarmService {
     private final HarvestRecordRepo harvestRecordRepo;
     private final CropTypeRepo cropTypeRepo;
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<FarmResponse> createNewFarm(FarmRequest req, String email) {
         User user = userRepo.findUserByEmail(email)
@@ -63,6 +66,7 @@ public class FarmService {
         return ResponseEntity.ok(responses);
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<ApiResponse> deleteFarm(Long id, String email) {
 
@@ -88,6 +92,7 @@ public class FarmService {
         return ResponseEntity.ok(new ApiResponse("Farm deleted successfully"));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<FarmResponse> updateFarm(Long id, String email, FarmRequest request) {
         Farm oldFarm = farmRepo.findByIdAndOwner_Email(id, email)

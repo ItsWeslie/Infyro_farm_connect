@@ -1,5 +1,7 @@
 package com.infyro.ifc.service;
 
+import com.infyro.ifc.cache.EvictOverviewCaches;
+
 import com.infyro.ifc.dto.api.ApiResponse;
 import com.infyro.ifc.dto.harvest.HarvestRecordRequest;
 import com.infyro.ifc.dto.harvest.HarvestRecordResponse;
@@ -31,6 +33,7 @@ public class HarvestRecordService {
     private final CropPlantingRepo plantings;
     private final HarvestRecordMapper harvestRecordMapper;
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<HarvestRecordResponse> create(Long plantingId,
                                                         String email,
@@ -110,6 +113,7 @@ public class HarvestRecordService {
         return ResponseEntity.ok(harvestRecordMapper.response(harvestRecord));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p2)")
     @Transactional
     public ResponseEntity<ApiResponse> deleteByPlantingIdAndHarvestRecordId(Long id, Long plantingId, String email) {
 

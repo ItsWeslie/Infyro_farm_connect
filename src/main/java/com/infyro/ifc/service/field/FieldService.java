@@ -1,5 +1,7 @@
 package com.infyro.ifc.service.field;
 
+import com.infyro.ifc.cache.EvictOverviewCaches;
+
 import com.infyro.ifc.dto.api.ApiResponse;
 import com.infyro.ifc.dto.field.FieldRequest;
 import com.infyro.ifc.dto.field.FieldResponse;
@@ -30,6 +32,7 @@ public class FieldService {
     private final FarmRepo farmRepo;
     private final FieldMapper fieldMapper;
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p2)")
     @Transactional
     public ResponseEntity<FieldResponse> createField(Long farmId,
                                                      FieldRequest request, String email) {
@@ -72,6 +75,7 @@ public class FieldService {
         return ResponseEntity.ok(fieldMapper.mapToFieldResponse(field));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p2)")
     @Transactional
     public ResponseEntity<FieldResponse> updateField(Long fieldId,
                                                      FieldUpdateRequest request,
@@ -83,6 +87,7 @@ public class FieldService {
         return ResponseEntity.ok(fieldMapper.mapToFieldResponse(updatedField));
     }
 
+    @EvictOverviewCaches(key = "T(com.infyro.ifc.cache.OverviewCacheKey).today(#p1)")
     @Transactional
     public ResponseEntity<ApiResponse> deleteField(Long fieldId, String email) {
         Field field = getOwnedField(fieldId, email);

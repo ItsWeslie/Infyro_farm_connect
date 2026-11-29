@@ -68,8 +68,7 @@ All existing thresholds and HTTP 429 error responses are preserved.
 
 Spring Cache uses four explicitly registered, bounded Caffeine caches for the
 dashboard overview. This cache manager is independent of the Bucket4j security
-bucket store. No business methods are cached until the dashboard integration
-step adds the cache keys, read-side caching and write-side invalidation together.
+bucket store. The dashboard read-side caches and write-side invalidation are now integrated.
 
 Optional configuration (defaults shown):
 
@@ -95,3 +94,23 @@ commit through Spring's transaction-aware cache manager. Immediate operations
 integration must use authenticated owner-scoped keys, account for date-sensitive
 queries, and explicitly invalidate affected entries after database writes.
 Do not cache authentication credentials, OTPs or session state.
+
+
+### Dashboard cache integration
+
+`DashboardOverviewService` delegates to `DashboardOverviewQueryService`, which
+caches DTOs using `OverviewCacheKey` (authenticated owner's exact email and
+server-local date). Date-sensitive aggregations use the same date as the key.
+The date changes the key at midnight; old keys expire normally.
+
+Successful mutations in FarmService, FieldService, CropTypeService,
+CropPlantingService, CropActivityLogService, ExpenseService and
+HarvestRecordService conservatively evict all four overview entries for the
+affected owner using `@EvictOverviewCaches`. Read-only methods do not evict.
+Ordinary eviction is transaction-aware. No global cache clears are used.
+
+This is local cache-aside, not strict database/cache atomic consistency.
+A concurrent cache miss may repopulate a stale snapshot after invalidation,
+and a write crossing midnight may target the previous date if eviction was
+scheduled before commit. The short TTL bounds normal stale entries. External
+database writes or future write paths require explicit invalidation or rely on TTL.
