@@ -1,5 +1,13 @@
 package com.infyro.ifc.service;
 
+import com.infyro.ifc.exception.FarmNotFoundException;
+
+import com.infyro.ifc.mapper.HarvestRecordMapper;
+
+import org.mockito.Spy;
+
+import com.infyro.ifc.mapper.ExpenseMapper;
+
 import com.infyro.ifc.dto.expense.ExpenseRequest;
 import com.infyro.ifc.enums.ExpenseCategory;
 import com.infyro.ifc.enums.HarvestUnit;
@@ -44,6 +52,10 @@ class ExpenseHarvestEdgeCaseTest {
     @Mock private UserRepo users;
     @Mock private FarmMapper farmMapper;
 
+    @Spy private ExpenseMapper expenseMapper = new ExpenseMapper();
+
+    @Spy private HarvestRecordMapper harvestRecordMapper = new HarvestRecordMapper();
+
     @InjectMocks private ExpenseService expenseService;
     @InjectMocks private HarvestRecordService harvestService;
     @InjectMocks private FarmService farmService;
@@ -54,10 +66,8 @@ class ExpenseHarvestEdgeCaseTest {
         ExpenseRequest request = new ExpenseRequest(null, new BigDecimal("10.00"),
                 LocalDate.now(), ExpenseCategory.FERTILIZER, "Fertilizer");
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        assertThrows(FarmNotFoundException.class,
                 () -> expenseService.createExpense(1L, OWNER, request));
-
-        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         verify(expenses, never()).save(any(Expense.class));
     }
 

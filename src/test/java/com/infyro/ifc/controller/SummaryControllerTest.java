@@ -1,5 +1,7 @@
 package com.infyro.ifc.controller;
 
+import com.infyro.ifc.exception.GlobalExceptionHandler;
+
 import com.infyro.ifc.controller.dashboard.FarmSummaryController;
 import com.infyro.ifc.dto.farm.ExpenseSummaryResponse;
 import com.infyro.ifc.dto.farm.FarmSummaryResponse;
@@ -33,7 +35,8 @@ class SummaryControllerTest {
     @BeforeEach
     void setUp() {
         service = mock(FarmSummaryService.class);
-        mockMvc = standaloneSetup(new FarmSummaryController(service)).build();
+        mockMvc = standaloneSetup(new FarmSummaryController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test
@@ -45,7 +48,7 @@ class SummaryControllerTest {
                         Map.of(ExpenseCategory.LABOUR, new BigDecimal("120.50")),
                         Map.of(HarvestUnit.KILOGRAM, new BigDecimal("20.000")), 1));
 
-        mockMvc.perform(get("/api/farms/7/summary").principal(() -> "owner@example.com"))
+        mockMvc.perform(get("/ifc/v1/farms/7/summary").principal(() -> "owner@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.farmId").value(7))
                 .andExpect(jsonPath("$.farmName").value("North Farm"))
@@ -68,7 +71,7 @@ class SummaryControllerTest {
                 new ExpenseSummaryResponse(7L, from, to, 2L, new BigDecimal("75.00"),
                         Map.of(ExpenseCategory.LABOUR, new BigDecimal("75.00"))));
 
-        mockMvc.perform(get("/api/farms/7/expenses/summary")
+        mockMvc.perform(get("/ifc/v1/farms/7/expenses/summary")
                         .param("from", "2026-10-01")
                         .param("to", "2026-10-31")
                         .principal(() -> "owner@example.com"))
@@ -92,7 +95,7 @@ class SummaryControllerTest {
                         Map.of(HarvestUnit.KILOGRAM, new BigDecimal("20.000"),
                                 HarvestUnit.TONNE, new BigDecimal("1.500"))));
 
-        mockMvc.perform(get("/api/farms/7/harvests/summary")
+        mockMvc.perform(get("/ifc/v1/farms/7/harvests/summary")
                         .param("from", "2026-09-01")
                         .param("to", "2026-09-30")
                         .principal(() -> "owner@example.com"))
@@ -110,7 +113,7 @@ class SummaryControllerTest {
                 new PlantingSummaryResponse(7L, 3,
                         Map.of(CropPlantingStatus.ACTIVE, 2L, CropPlantingStatus.COMPLETED, 1L)));
 
-        mockMvc.perform(get("/api/farms/7/plantings/summary").principal(() -> "owner@example.com"))
+        mockMvc.perform(get("/ifc/v1/farms/7/plantings/summary").principal(() -> "owner@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.farmId").value(7))
                 .andExpect(jsonPath("$.totalPlantings").value(3))
@@ -122,9 +125,10 @@ class SummaryControllerTest {
 
     @Test
     void expenseSummaryRejectsMalformedDateParameter() throws Exception {
-        mockMvc.perform(get("/api/farms/7/expenses/summary")
+        mockMvc.perform(get("/ifc/v1/farms/7/expenses/summary")
                         .param("from", "not-a-date")
                         .principal(() -> "owner@example.com"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 }

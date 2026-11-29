@@ -1,5 +1,17 @@
 package com.infyro.ifc.controller;
 
+import java.util.Map;
+
+import com.infyro.ifc.dto.farm.ExpenseSummaryResponse;
+
+import java.math.BigDecimal;
+
+import com.infyro.ifc.enums.ExpenseCategory;
+
+import com.infyro.ifc.enums.HarvestUnit;
+
+import com.infyro.ifc.dto.api.ApiResponse;
+
 import com.infyro.ifc.controller.expense.ExpenseController;
 import com.infyro.ifc.controller.dashboard.FarmSummaryController;
 import com.infyro.ifc.controller.harvest.HarvestRecordController;
@@ -41,8 +53,11 @@ class FarmWorkflowApiContractTest {
     @Test
     void expenseCreationUsesFarmRouteAndAuthenticatedOwner() throws Exception {
         when(expenseService.createExpense(eq(12L), eq("owner@example.com"), any(ExpenseRequest.class)))
-                .thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(mock(ExpenseResponse.class)));
-        expenseMvc.perform(post("/api/farms/12/expenses")
+                .thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(ExpenseResponse.builder().id(41L).farmId(12L).cropPlantingId(31L)
+                        .amount(new BigDecimal("125.50")).expenseDate(LocalDate.of(2026, 10, 20))
+                        .category(ExpenseCategory.SEEDS_AND_SEEDLINGS).description("Seed purchase")
+                        .statusLabel("Active").build()));
+        expenseMvc.perform(post("/ifc/v1/farms/12/expenses")
                         .principal((Principal) () -> "owner@example.com")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -58,8 +73,10 @@ class FarmWorkflowApiContractTest {
     @Test
     void harvestCreationUsesPlantingRouteAndAuthenticatedOwner() throws Exception {
         when(harvestService.create(eq(31L), eq("owner@example.com"), any(HarvestRecordRequest.class)))
-                .thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(mock(HarvestRecordResponse.class)));
-        harvestMvc.perform(post("/api/crop-plantings/31/harvest-records")
+                .thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(new HarvestRecordResponse(51L, 31L, LocalDate.of(2026, 10, 20),
+                        new BigDecimal("12.500"), HarvestUnit.KILOGRAM, "First pick",
+                        null, null, false, "Active", null, null)));
+        harvestMvc.perform(post("/ifc/v1/crop-plantings/31/harvest-records")
                         .principal((Principal) () -> "owner@example.com")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -73,7 +90,9 @@ class FarmWorkflowApiContractTest {
 
     @Test
     void cancellingExpenseReturnsOkAndUsesAuthenticatedOwner() throws Exception {
-        expenseMvc.perform(delete("/api/farms/12/expenses/41")
+        when(expenseService.deleteExpenseByIdAndFarmId(41L, 12L, "owner@example.com"))
+                .thenReturn(ResponseEntity.ok(new ApiResponse("Expense deleted successfully")));
+        expenseMvc.perform(delete("/ifc/v1/farms/12/expenses/41")
                         .principal((Principal) () -> "owner@example.com"))
                 .andExpect(status().isOk());
 
@@ -83,7 +102,9 @@ class FarmWorkflowApiContractTest {
 
     @Test
     void cancellingHarvestReturnsOkAndUsesAuthenticatedOwner() throws Exception {
-        harvestMvc.perform(delete("/api/crop-plantings/31/harvest-records/51")
+        when(harvestService.deleteByPlantingIdAndHarvestRecordId(51L, 31L, "owner@example.com"))
+                .thenReturn(ResponseEntity.ok(new ApiResponse("Harvest record deleted successfully")));
+        harvestMvc.perform(delete("/ifc/v1/crop-plantings/31/harvest-records/51")
                         .principal((Principal) () -> "owner@example.com"))
                 .andExpect(status().isOk());
 
@@ -93,7 +114,11 @@ class FarmWorkflowApiContractTest {
 
     @Test
     void expenseSummaryForwardsInclusiveDateRangeAndOwner() throws Exception {
-        summaryMvc.perform(get("/api/farms/12/expenses/summary")
+        when(summaryService.getExpenseSummary(12L, "owner@example.com",
+                LocalDate.parse("2026-10-01"), LocalDate.parse("2026-10-31")))
+                .thenReturn(new ExpenseSummaryResponse(12L, LocalDate.parse("2026-10-01"),
+                        LocalDate.parse("2026-10-31"), 0L, BigDecimal.ZERO, Map.of()));
+        summaryMvc.perform(get("/ifc/v1/farms/12/expenses/summary")
                         .param("from", "2026-10-01")
                         .param("to", "2026-10-31")
                         .principal((Principal) () -> "owner@example.com"))
@@ -111,7 +136,7 @@ class FarmWorkflowApiContractTest {
                 .thenThrow(new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.BAD_REQUEST, "'from' date must be on or before 'to' date"));
 
-        summaryMvc.perform(get("/api/farms/12/expenses/summary")
+        summaryMvc.perform(get("/ifc/v1/farms/12/expenses/summary")
                         .param("from", "2026-10-31")
                         .param("to", "2026-10-01")
                         .principal((Principal) () -> "owner@example.com"))

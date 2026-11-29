@@ -1,5 +1,13 @@
 package com.infyro.ifc.service;
 
+import com.infyro.ifc.exception.HarvestRecordNotFoundException;
+
+import com.infyro.ifc.exception.CropPlantingNotFoundException;
+
+import org.mockito.Spy;
+
+import com.infyro.ifc.mapper.HarvestRecordMapper;
+
 import com.infyro.ifc.dto.harvest.HarvestRecordRequest;
 import com.infyro.ifc.enums.CropPlantingStatus;
 import com.infyro.ifc.enums.HarvestUnit;
@@ -31,14 +39,15 @@ class HarvestRecordServiceTest {
     @Mock
     HarvestRecordRepo records;
     @Mock CropPlantingRepo plantings;
+    @Spy private HarvestRecordMapper harvestRecordMapper = new HarvestRecordMapper();
+
     @InjectMocks HarvestRecordService service;
 
     @Test
     void rejectsPlantingNotOwnedByCaller() {
         when(plantings.findByIdAndField_Farm_Owner_Email(4L, "owner@example.com")).thenReturn(Optional.empty());
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        assertThrows(CropPlantingNotFoundException.class,
                 () -> service.create(4L, "owner@example.com", request(LocalDate.now())));
-        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         verify(records, never()).save(any());
     }
 
@@ -98,7 +107,7 @@ class HarvestRecordServiceTest {
         when(records.findByIdAndCropPlanting_Field_Farm_Owner_Email(
                 55L, "attacker@example.com")).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class,
+        assertThrows(HarvestRecordNotFoundException.class,
                 () -> service.getByPlantingIdAndHarvestRecordId(55L, 4L, "attacker@example.com"));
     }
 
@@ -107,9 +116,10 @@ class HarvestRecordServiceTest {
         when(records.findByIdAndCropPlanting_Field_Farm_Owner_Email(
                 55L, "attacker@example.com")).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class,
+        assertThrows(HarvestRecordNotFoundException.class,
                 () -> service.deleteByPlantingIdAndHarvestRecordId(55L, 4L, "attacker@example.com"));
 
+        verify(records, never()).save(any(HarvestRecord.class));
         verify(records, never()).delete(any(HarvestRecord.class));
     }
 
@@ -118,7 +128,7 @@ class HarvestRecordServiceTest {
         when(plantings.findByIdAndField_Farm_Owner_Email(
                 4L, "attacker@example.com")).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class,
+        assertThrows(CropPlantingNotFoundException.class,
                 () -> service.getAllHarvestRecordsByPlantingId(4L, "attacker@example.com"));
 
         verify(records, never())
