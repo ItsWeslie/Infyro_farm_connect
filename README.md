@@ -118,7 +118,7 @@ database writes or future write paths require explicit invalidation or rely on T
 
 ## Contact Us (in progress)
 
-The planned public endpoint is `POST /ifc/v1/contact`. Its request contains
+The public endpoint is `POST /ifc/v1/contact`. Its request contains
 `name` (1–100 characters), `email` (valid address, up to 254 characters),
 `subject` (one of the existing landing-page labels) and `message`
 (1–2000 characters). Blank values are rejected. Subject labels are General
@@ -141,8 +141,34 @@ a valid submission or sending mail. The global limit provides an additional
 bound on contact traffic, not a guarantee of email-provider quota compliance.
 The existing in-memory rate-limiter limitations also apply.
 
-The contact service and email templates are implemented. The REST controller
-and public security permission are pending. No contact endpoint is exposed yet.
+The contact controller, service, templates and security permission are
+implemented on the feature branch. The public POST accepts JSON and returns
+the existing ApiResponse/ApiErrorResponse format. No authentication or cookies
+are required. All other security rules remain unchanged; browser preflight uses
+the existing CORS policy.
+
+Example request:
+
+```json
+{
+  "name": "Alex",
+  "email": "alex@example.com",
+  "subject": "Product support",
+  "message": "I need assistance with crop management."
+}
+```
+
+A successful team email send returns HTTP 200 and a message (even if the
+acknowledgement fails). Invalid input returns HTTP 400, rate-limited requests
+return HTTP 429, and team email delivery failures return HTTP 503.
+The success response has Cache-Control: no-store.
+
+IP rate limiting uses the servlet remote address, like the existing auth
+endpoints. Verify trusted reverse-proxy forwarding configuration before
+deployment; arbitrary client-supplied forwarding headers are not trusted by
+the controller. DTO validation runs before the service's rate-limit checks.
+CORS is not an anti-bot mechanism; the public endpoint remains callable by
+non-browser clients. Frontend integration and test execution are pending.
 
 ### Contact email workflow
 
