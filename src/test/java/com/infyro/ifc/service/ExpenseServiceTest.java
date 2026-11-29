@@ -1,5 +1,13 @@
 package com.infyro.ifc.service;
 
+import com.infyro.ifc.exception.ExpenseNotFoundException;
+
+import com.infyro.ifc.exception.FarmNotFoundException;
+
+import org.mockito.Spy;
+
+import com.infyro.ifc.mapper.ExpenseMapper;
+
 import com.infyro.ifc.dto.expense.ExpenseRequest;
 import com.infyro.ifc.dto.expense.ExpenseResponse;
 import com.infyro.ifc.enums.ExpenseCategory;
@@ -30,6 +38,8 @@ class ExpenseServiceTest {
     ExpenseRepo expenses;
     @Mock FarmRepo farms;
     @Mock CropPlantingRepo plantings;
+    @Spy private ExpenseMapper expenseMapper = new ExpenseMapper();
+
     @InjectMocks
     ExpenseService service;
 
@@ -38,9 +48,8 @@ class ExpenseServiceTest {
         when(farms.findByIdAndOwner_Email(10L, "owner@example.com")).thenReturn(Optional.empty());
         ExpenseRequest request = new ExpenseRequest(null, new BigDecimal("10.00"), LocalDate.now(),
                 ExpenseCategory.OTHER, "supplies");
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        assertThrows(FarmNotFoundException.class,
                 () -> service.createExpense(10L, "owner@example.com", request));
-        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         verify(expenses, never()).save(any());
     }
 
@@ -65,7 +74,7 @@ class ExpenseServiceTest {
         when(expenses.findByIdAndFarm_Owner_Email(99L, "attacker@example.com"))
                 .thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class,
+        assertThrows(ExpenseNotFoundException.class,
                 () -> service.getExpenseByExpenseIdAndFarmId(99L, 10L, "attacker@example.com"));
     }
 
@@ -74,9 +83,10 @@ class ExpenseServiceTest {
         when(expenses.findByIdAndFarm_Owner_Email(99L, "attacker@example.com"))
                 .thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class,
+        assertThrows(ExpenseNotFoundException.class,
                 () -> service.deleteExpenseByIdAndFarmId(99L, 10L, "attacker@example.com"));
 
+        verify(expenses, never()).save(any(Expense.class));
         verify(expenses, never()).delete(any(Expense.class));
     }
 
@@ -85,7 +95,7 @@ class ExpenseServiceTest {
         when(farms.findByIdAndOwner_Email(10L, "attacker@example.com"))
                 .thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class,
+        assertThrows(FarmNotFoundException.class,
                 () -> service.getAllExpensesByFarm(10L, "attacker@example.com"));
 
         verify(expenses, never())

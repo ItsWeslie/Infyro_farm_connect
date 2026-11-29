@@ -67,6 +67,18 @@ public class RateLimitProperties {
     private final Limit resetPasswordToken =
             new Limit(5, Duration.ofMinutes(15));
 
+    @Valid
+    private final Limit contactIp =
+            new Limit(5, Duration.ofHours(1));
+
+    @Valid
+    private final Limit contactEmail =
+            new Limit(3, Duration.ofHours(1));
+
+    @Valid
+    private final Limit contactGlobal =
+            new Limit(20, Duration.ofHours(1));
+
     public Limit getPolicy(RateLimitPolicy policy) {
         return switch (policy) {
             case LOGIN -> login;
@@ -78,6 +90,9 @@ public class RateLimitProperties {
             case VERIFY_OTP_EMAIL -> verifyOtpEmail;
             case RESET_PASSWORD_IP -> resetPasswordIp;
             case RESET_PASSWORD_TOKEN -> resetPasswordToken;
+            case CONTACT_IP -> contactIp;
+            case CONTACT_EMAIL -> contactEmail;
+            case CONTACT_GLOBAL -> contactGlobal;
         };
     }
 

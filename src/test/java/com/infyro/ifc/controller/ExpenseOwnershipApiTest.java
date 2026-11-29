@@ -1,7 +1,8 @@
 package com.infyro.ifc.controller;
 
+import com.infyro.ifc.exception.ExpenseNotFoundException;
+
 import com.infyro.ifc.controller.expense.ExpenseController;
-import com.infyro.ifc.dto.expense.ExpenseResponse;
 import com.infyro.ifc.exception.GlobalExceptionHandler;
 import com.infyro.ifc.service.expense.ExpenseService;
 import org.junit.jupiter.api.Test;
@@ -27,15 +28,15 @@ class ExpenseOwnershipApiTest {
     @Test
     void expenseNotOwnedByCallerReturnsStructured404() throws Exception {
         when(service.getExpenseByExpenseIdAndFarmId(91L, 10L, "attacker@example.com"))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Expense not found"));
+                .thenThrow(new ExpenseNotFoundException("Expense not found"));
 
-        mockMvc.perform(get("/api/farms/10/expenses/91")
+        mockMvc.perform(get("/ifc/v1/farms/10/expenses/91")
                         .principal((Principal) () -> "attacker@example.com")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.code").value("EXPENSE_NOT_FOUND"))
                 .andExpect(jsonPath("$.fieldErrors").isArray());
 
         verify(service).getExpenseByExpenseIdAndFarmId(91L, 10L, "attacker@example.com");
@@ -43,12 +44,10 @@ class ExpenseOwnershipApiTest {
 
     @Test
     void expenseFromDifferentFarmIsHiddenAs404() throws Exception {
-        ExpenseResponse expense = mock(ExpenseResponse.class);
-        when(expense.farmId()).thenReturn(20L);
         when(service.getExpenseByExpenseIdAndFarmId(91L, 10L, "owner@example.com"))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Expense not found"));
 
-        mockMvc.perform(get("/api/farms/10/expenses/91")
+        mockMvc.perform(get("/ifc/v1/farms/10/expenses/91")
                         .principal((Principal) () -> "owner@example.com")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())

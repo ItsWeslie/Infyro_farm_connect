@@ -1,5 +1,7 @@
 package com.infyro.ifc.exception;
 
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
 import com.infyro.ifc.dto.api.ApiErrorResponse;
 import com.infyro.ifc.dto.api.ApiFieldError;
 import lombok.extern.slf4j.Slf4j;
@@ -66,6 +68,12 @@ public class GlobalExceptionHandler {
                 "VALIDATION_ERROR",
                 "Request validation failed",
                 fieldErrors));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleArgumentTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return error(HttpStatus.BAD_REQUEST, "BAD_REQUEST",
+                "Invalid request parameter: " + e.getName());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

@@ -1,5 +1,7 @@
 package com.infyro.ifc.service;
 
+import java.time.LocalDate;
+
 import com.infyro.ifc.cache.EvictOverviewCaches;
 
 import com.infyro.ifc.dto.api.ApiResponse;
@@ -40,6 +42,11 @@ public class HarvestRecordService {
                                                         HarvestRecordRequest request) {
 
         CropPlanting planting = getPlanting(plantingId, email);
+
+        if (request.harvestDate().isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Harvest date cannot be in the future");
+        }
 
         if (planting.getPlantedOn() == null || request.harvestDate().isBefore(planting.getPlantedOn())) {
             log.error("""

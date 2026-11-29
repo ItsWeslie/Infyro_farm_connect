@@ -1,7 +1,8 @@
 package com.infyro.ifc.controller;
 
+import com.infyro.ifc.exception.HarvestRecordNotFoundException;
+
 import com.infyro.ifc.controller.harvest.HarvestRecordController;
-import com.infyro.ifc.dto.harvest.HarvestRecordResponse;
 import com.infyro.ifc.exception.GlobalExceptionHandler;
 import com.infyro.ifc.service.HarvestRecordService;
 import org.junit.jupiter.api.Test;
@@ -27,15 +28,15 @@ class HarvestRecordOwnershipApiTest {
     @Test
     void harvestNotOwnedByCallerReturnsStructured404() throws Exception {
         when(service.getByPlantingIdAndHarvestRecordId(91L, 4L, "attacker@example.com"))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Harvest record not found"));
+                .thenThrow(new HarvestRecordNotFoundException("Harvest record not found"));
 
-        mockMvc.perform(get("/api/crop-plantings/4/harvest-records/91")
+        mockMvc.perform(get("/ifc/v1/crop-plantings/4/harvest-records/91")
                         .principal((Principal) () -> "attacker@example.com")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.code").value("HARVEST_RECORD_NOT_FOUND"))
                 .andExpect(jsonPath("$.fieldErrors").isArray());
 
         verify(service).getByPlantingIdAndHarvestRecordId(91L, 4L, "attacker@example.com");
@@ -43,12 +44,10 @@ class HarvestRecordOwnershipApiTest {
 
     @Test
     void harvestFromDifferentPlantingIsHiddenAs404() throws Exception {
-        HarvestRecordResponse record = mock(HarvestRecordResponse.class);
-        when(record.cropPlantingId()).thenReturn(20L);
         when(service.getByPlantingIdAndHarvestRecordId(91L, 4L, "owner@example.com"))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Harvest record not found"));
 
-        mockMvc.perform(get("/api/crop-plantings/4/harvest-records/91")
+        mockMvc.perform(get("/ifc/v1/crop-plantings/4/harvest-records/91")
                         .principal((Principal) () -> "owner@example.com")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())

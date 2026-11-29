@@ -43,6 +43,7 @@ class RefreshTokenServiceTest {
         user = User.builder().id(7L).username("test-user").email("test@example.com")
                 .password("hashed").build();
         when(jwt.generateToken(anyString(), anyString())).thenReturn("access.jwt.token");
+        when(users.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
     }
 
     @Test
@@ -51,6 +52,7 @@ class RefreshTokenServiceTest {
         RefreshToken old = RefreshToken.builder().id(11L).user(user).familyId("family-1")
                 .tokenHash(hash("known-refresh-secret")).createdAt(now.minusSeconds(60))
                 .expiresAt(now.plus(Duration.ofDays(6))).absoluteExpiresAt(now.plus(Duration.ofDays(20))).build();
+        when(tokens.findUserIdByHash(hash("known-refresh-secret"))).thenReturn(Optional.of(user.getId()));
         when(tokens.findForUpdateByTokenHash(hash("known-refresh-secret"))).thenReturn(Optional.of(old));
         when(tokens.save(any(RefreshToken.class))).thenAnswer(invocation -> {
             RefreshToken next = invocation.getArgument(0);
@@ -75,6 +77,7 @@ class RefreshTokenServiceTest {
                 .tokenHash(hash("replayed-secret")).createdAt(now.minusSeconds(60))
                 .expiresAt(now.plus(Duration.ofDays(6))).absoluteExpiresAt(now.plus(Duration.ofDays(20)))
                 .revokedAt(now.minusSeconds(1)).build();
+        when(tokens.findUserIdByHash(hash("replayed-secret"))).thenReturn(Optional.of(user.getId()));
         when(tokens.findForUpdateByTokenHash(hash("replayed-secret"))).thenReturn(Optional.of(replayed));
 
         assertEquals(401, assertThrows(ResponseStatusException.class,
@@ -88,6 +91,7 @@ class RefreshTokenServiceTest {
         RefreshToken expired = RefreshToken.builder().id(11L).user(user).familyId("family-1")
                 .tokenHash(hash("expired-secret")).createdAt(now.minus(Duration.ofDays(8)))
                 .expiresAt(now.minusSeconds(1)).absoluteExpiresAt(now.plus(Duration.ofDays(10))).build();
+        when(tokens.findUserIdByHash(hash("expired-secret"))).thenReturn(Optional.of(user.getId()));
         when(tokens.findForUpdateByTokenHash(hash("expired-secret"))).thenReturn(Optional.of(expired));
 
         assertEquals(401, assertThrows(ResponseStatusException.class,
@@ -101,6 +105,7 @@ class RefreshTokenServiceTest {
         RefreshToken expired = RefreshToken.builder().id(11L).user(user).familyId("family-absolute")
                 .tokenHash(hash("absolute-expired-secret")).createdAt(now.minus(Duration.ofDays(31)))
                 .expiresAt(now.plus(Duration.ofDays(1))).absoluteExpiresAt(now.minusSeconds(1)).build();
+        when(tokens.findUserIdByHash(hash("absolute-expired-secret"))).thenReturn(Optional.of(user.getId()));
         when(tokens.findForUpdateByTokenHash(hash("absolute-expired-secret"))).thenReturn(Optional.of(expired));
 
         assertEquals(401, assertThrows(ResponseStatusException.class,
@@ -112,6 +117,7 @@ class RefreshTokenServiceTest {
     void logoutRevokesCurrentTokenFamilyAndClearsCookies() {
         RefreshToken active = RefreshToken.builder().id(11L).user(user).familyId("family-logout")
                 .tokenHash("stored-hash").build();
+        when(tokens.findUserIdByHash(anyString())).thenReturn(Optional.of(user.getId()));
         when(tokens.findForUpdateByTokenHash(anyString())).thenReturn(Optional.of(active));
 
         var response = service.logout(requestWithRefresh("logout-secret"));

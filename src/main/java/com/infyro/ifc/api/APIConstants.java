@@ -19,6 +19,7 @@ public final class APIConstants {
     public static final String HARVEST=BASE_URL+"/crop-plantings/{plantingId}/harvest-records";
 
     public static final String OVERVIEW=BASE_URL+"/overview";
+    public static final String CONTACT=BASE_URL+"/contact";
 
     public static final String SUMMARY =BASE_URL+"/farms/{farmId}";
     public static final String CALENDAR=BASE_URL+"/calendar";

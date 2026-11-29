@@ -113,6 +113,7 @@ public class SecurityConfig {
                                 APIConstants.AUTH + APIConstants.Auth.FORGOT_PASSWORD,
                                 APIConstants.AUTH + APIConstants.Auth.VERIFY_OTP,
                                 APIConstants.AUTH + APIConstants.Auth.RESET_PASSWORD).permitAll()
+                        .requestMatchers(HttpMethod.POST, APIConstants.CONTACT).permitAll()
                         .requestMatchers(APIConstants.USER + "/**").hasRole("USER")
                         .anyRequest().authenticated())
 

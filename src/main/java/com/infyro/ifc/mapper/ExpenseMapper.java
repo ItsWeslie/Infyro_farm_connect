@@ -11,15 +11,7 @@ public class ExpenseMapper implements Function<Expense, ExpenseResponse> {
 
     @Override
     public ExpenseResponse apply(Expense expense) {
-        return ExpenseResponse.builder()
-                .id(expense.getId())
-                .farmId(expense.getFarm().getId())
-                .cropPlantingId(expense.getCropPlanting().getId())
-                .amount(expense.getAmount())
-                .expenseDate(expense.getExpenseDate())
-                .category(expense.getCategory())
-                .description(expense.getDescription())
-                .build();
+        return response(expense);
     }
 
     public ExpenseResponse response(Expense e) {

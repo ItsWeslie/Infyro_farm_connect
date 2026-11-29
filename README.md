@@ -114,3 +114,138 @@ A concurrent cache miss may repopulate a stale snapshot after invalidation,
 and a write crossing midnight may target the previous date if eviction was
 scheduled before commit. The short TTL bounds normal stale entries. External
 database writes or future write paths require explicit invalidation or rely on TTL.
+
+
+## Contact Us (in progress)
+
+The public endpoint is `POST /ifc/v1/contact`. Its request contains
+`name` (1–100 characters), `email` (valid address, up to 254 characters),
+`subject` (one of the existing landing-page labels) and `message`
+(1–2000 characters). Blank values are rejected. Subject labels are General
+enquiry, Product support, Feedback or suggestion, Partnership or collaboration,
+and Other.
+
+Initial configurable limits:
+
+```properties
+app.rate-limit.contact-ip.capacity=5
+app.rate-limit.contact-ip.period=1h
+app.rate-limit.contact-email.capacity=3
+app.rate-limit.contact-email.period=1h
+app.rate-limit.contact-global.capacity=20
+app.rate-limit.contact-global.period=1h
+```
+
+Apply the IP, normalized email and shared global policies before processing
+a valid submission or sending mail. The global limit provides an additional
+bound on contact traffic, not a guarantee of email-provider quota compliance.
+The existing in-memory rate-limiter limitations also apply.
+
+The contact controller, service, templates and security permission are
+implemented on the feature branch. The public POST accepts JSON and returns
+the existing ApiResponse/ApiErrorResponse format. No authentication or cookies
+are required. All other security rules remain unchanged; browser preflight uses
+the existing CORS policy.
+
+Example request:
+
+```json
+{
+  "name": "Alex",
+  "email": "alex@example.com",
+  "subject": "Product support",
+  "message": "I need assistance with crop management."
+}
+```
+
+A successful team email send returns HTTP 200 and a message (even if the
+acknowledgement fails). Invalid input returns HTTP 400, rate-limited requests
+return HTTP 429, and team email delivery failures return HTTP 503.
+The success response has Cache-Control: no-store.
+
+IP rate limiting uses the servlet remote address, like the existing auth
+endpoints. Verify trusted reverse-proxy forwarding configuration before
+deployment; arbitrary client-supplied forwarding headers are not trusted by
+the controller. DTO validation runs before the service's rate-limit checks.
+CORS is not an anti-bot mechanism; the public endpoint remains callable by
+non-browser clients. Frontend integration and test execution are pending.
+
+### Contact email workflow
+
+The contact form is email-only; no enquiry table is introduced. The team
+recipient defaults to the current landing-page address:
+
+```properties
+app.contact.team-email=info@infyroinc.com
+```
+
+Override with `APP_CONTACT_TEAMEMAIL` when necessary. The existing email
+provider is used for both messages. The service checks all three rate limits
+before attempting delivery, sends the team notification first, and sends a
+fixed-content acknowledgement only if the first send returns successfully.
+
+The team message uses the visitor email as Reply-To. The acknowledgement uses
+the team mailbox as Reply-To and contains no visitor-controlled name, subject
+or message content. Both have HTML and plain-text variants. User-supplied
+content in the team HTML is escaped.
+
+The two sends are synchronous for now. A team send failure propagates through
+the existing email error handler; an acknowledgement failure is logged without
+personal data and does not turn an accepted enquiry into a failed submission.
+SMTP acceptance does not guarantee inbox delivery. With no database or durable
+queue, acknowledgement retries and guaranteed delivery are not provided.
+Rate limits reduce abuse but do not prove the submitted email belongs to the
+visitor. Configure SMTP connection/read/write timeouts and consider a bot
+challenge if abuse occurs.
+
+
+## Local verification checklist
+
+The contact feature branch includes the rate-limit and application-cache branches.
+Use Java 21 and the Maven wrapper from the repository root. On Windows PowerShell:
+
+```powershell
+.\mvnw.cmd clean test "-Dtest=RateLimitPropertiesTest,RateLimitServiceTest,BucketFactoryTest,CaffeineBucketStoreTest,RateLimitIntegrationTest"
+.\mvnw.cmd test "-Dtest=CacheConfigTest,OverviewCacheIntegrationTest"
+.\mvnw.cmd test "-Dtest=ContactRequestTest,ContactServiceTest,ContactIntegrationTest,ContactGlobalLimitIntegrationTest"
+```
+
+On macOS/Linux use `./mvnw` in place of `.\mvnw.cmd`.
+The integration tests activate the test profile, use isolated H2 databases and
+mock email delivery. They do not require live Gmail credentials or MySQL.
+Run with no production environment overrides. Full regression suite:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+Inspect `target/surefire-reports` for failures. The previous full regression
+run failed in other test classes; targeted tests do not replace that gate.
+
+### Manual contact and email smoke test
+
+Start the backend with your local development database and mail settings, not
+the automated test profile. Set `APP_CONTACT_TEAMEMAIL` to a mailbox you control,
+and use a second address you control for the visitor. This will send real mail.
+Use the frontend branch `feature/contact-us-frontend`, set
+`VITE_API_BASE_URL=http://localhost:8080`, and start Vite with `npm run dev`.
+The backend allowed origin must match the Vite origin (normally
+`http://localhost:5173`).
+
+Send one valid enquiry and verify:
+- HTTP 200, loading state, success toast, and cleared form.
+- Team message arrives with the submitted fields and visitor Reply-To.
+- Acknowledgement arrives with fixed text and team Reply-To.
+- Both templates render with the configured logo and readable fallback text.
+- Invalid fields prevent submission and a failed request keeps the form intact.
+- The contact request carries no Authorization header or session cookies.
+
+For manual rate-limit testing, use a controlled local mailbox and temporarily
+lower the contact limit to avoid sending unnecessary email. The mock-based
+tests already exercise IP, email and global limits without real delivery.
+Restore the defaults after testing.
+
+For dashboard caching, sign in to a local test account, load the overview,
+create a farm, then load it again and verify the farm count updates. Repeat
+with a second account to check owner isolation. Automated cache tests inspect
+native Caffeine hit statistics, commit/rollback behaviour and date-scoped keys.

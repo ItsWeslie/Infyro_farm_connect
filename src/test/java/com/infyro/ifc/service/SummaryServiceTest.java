@@ -51,7 +51,6 @@ class SummaryServiceTest {
         CategoryTotal labourTotal = mock(CategoryTotal.class);
         when(labourTotal.getCategory()).thenReturn(ExpenseCategory.LABOUR);
         when(labourTotal.getTotal()).thenReturn(new BigDecimal("120.50"));
-        when(labourTotal.getRecordCount()).thenReturn(1L);
         when(expenseRepo.summarizeByFarm(5L, "owner@example.com", null, null))
                 .thenReturn(List.of(labourTotal));
         UnitTotal kiloTotal = mock(UnitTotal.class);
