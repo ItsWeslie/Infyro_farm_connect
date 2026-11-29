@@ -1,45 +1,59 @@
 package com.infyro.ifc.security;
 
+import com.infyro.ifc.enums.RateLimitPolicy;
+import com.infyro.ifc.security.ratelimit.BucketKey;
+import com.infyro.ifc.security.ratelimit.BucketStore;
+import io.github.bucket4j.Bucket;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
-import java.time.Instant;
-import java.util.concurrent.ConcurrentHashMap;
 
+import java.util.function.Supplier;
+
+/**
+ * Facade for request rate limits and login failure tracking.
+ * Business services use policy identifiers, not Bucket4j or cache internals.
+ */
 @Component
+@RequiredArgsConstructor
 public class RateLimitService {
 
-    private record Window(long startedAt, int count) {}
-    private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
+    private final BucketStore bucketStore;
 
-    public void check(String key, int limit, long seconds) {
+    public void check(RateLimitPolicy policy, String subject) {
+        consume(bucketStore.getOrCreate(new BucketKey(policy, subject)));
+    }
 
-        long now=Instant.now().getEpochSecond();
-        Window current=windows.compute(key,(k,old)->old==null || now-old.startedAt()>=seconds
-                ? new Window(now,1) : new Window(old.startedAt(),old.count()+1));
-        // A limit of N permits N requests and rejects request N+1.
-        if (current.count() > limit)
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Too many requests");
-        cleanup(now);
+    /**
+     * Reserve a permit before authentication to prevent concurrent requests
+     * from bypassing the failure limit. A successful login clears failures;
+     * non-authentication runtime failures return their reserved permit.
+     */
+    public <T> T executeLogin(String subject, Supplier<T> action) {
+        Bucket bucket = bucketStore.getOrCreate(
+                new BucketKey(RateLimitPolicy.LOGIN, subject));
+
+        consume(bucket);
+
+        try {
+            T response = action.get();
+            bucket.reset();
+            return response;
+        } catch (AuthenticationException exception) {
+            // Keep the reserved token for failed authentication.
+            throw exception;
+        } catch (RuntimeException exception) {
+            bucket.addTokens(1);
+            throw exception;
+        }
     }
-    public void checkAllowed(String key,int limit,long seconds) {
-        long now=Instant.now().getEpochSecond();
-        Window current=windows.get(key);
-        if(current!=null && now-current.startedAt()<seconds) enforce(current,limit);
-        cleanup(now);
-    }
-    public void recordFailure(String key,long seconds) {
-        long now=Instant.now().getEpochSecond();
-        windows.compute(key,(k,old)->old==null || now-old.startedAt()>=seconds
-                ? new Window(now,1) : new Window(old.startedAt(),old.count()+1));
-        cleanup(now);
-    }
-    public void reset(String key) { windows.remove(key); }
-    private void enforce(Window current,int limit) {
-        if(current!=null && current.count()>=limit)
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Too many requests");
-    }
-    private void cleanup(long now) {
-        if(windows.size()>10000) windows.entrySet().removeIf(e->now-e.getValue().startedAt()>3600);
+
+    private void consume(Bucket bucket) {
+        if (!bucket.tryConsume(1)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
+        }
     }
 }
