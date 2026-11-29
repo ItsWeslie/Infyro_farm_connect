@@ -3,6 +3,7 @@ package com.infyro.ifc.service.contact;
 import com.infyro.ifc.config.ContactProperties;
 import com.infyro.ifc.dto.contact.ContactRequest;
 import com.infyro.ifc.dto.email.EmailMessage;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
@@ -10,6 +11,7 @@ import org.springframework.web.util.HtmlUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Year;
 
 /**
  * Creates separate team and acknowledgement messages. The acknowledgement
@@ -22,9 +24,14 @@ public class ContactEmailTemplate {
     private final ContactProperties properties;
     private final String teamTemplate;
     private final String acknowledgementTemplate;
+    private final String logoUrl;
 
-    public ContactEmailTemplate(ContactProperties properties) {
+    public ContactEmailTemplate(
+            ContactProperties properties,
+            @Value("${app.email.logo-url:}") String logoUrl
+    ) {
         this.properties = properties;
+        this.logoUrl = logoUrl;
         this.teamTemplate = loadTemplate("contact-team.html");
         this.acknowledgementTemplate = loadTemplate("contact-acknowledgement.html");
     }
@@ -47,9 +54,11 @@ public class ContactEmailTemplate {
                 """.formatted(name, request.email(), subject, message);
 
         String html = teamTemplate.formatted(
+                buildLogoCell(),
                 escape(name), escape(request.email()), escape(subject),
                 escape(message).replace("\r\n", "\n").replace('\r', '\n')
-                        .replace("\n", "<br>"));
+                        .replace("\n", "<br>"),
+                Year.now().getValue());
 
         return new EmailMessage(
                 properties.getTeamEmail(),
@@ -80,9 +89,22 @@ public class ContactEmailTemplate {
                 request.email(),
                 "Thank you for contacting Infyro Farms",
                 text,
-                acknowledgementTemplate,
+                acknowledgementTemplate.formatted(buildLogoCell(), Year.now().getValue()),
                 properties.getTeamEmail()
         );
+    }
+
+    private String buildLogoCell() {
+        if (logoUrl == null || !logoUrl.startsWith("https://")) {
+            return "";
+        }
+
+        return """
+                <td valign="middle" style="padding-right:10px;">
+                    <img src="%s" alt="" width="46" height="46"
+                         style="display:block;width:46px;height:46px;background:#FFFFFF;border:1px solid #224823;border-radius:50%%;">
+                </td>
+                """.formatted(escape(logoUrl));
     }
 
     private String escape(String value) {

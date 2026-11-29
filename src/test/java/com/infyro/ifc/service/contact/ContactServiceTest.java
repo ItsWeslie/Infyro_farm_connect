@@ -24,7 +24,7 @@ class ContactServiceTest {
     private final RateLimitService limits = mock(RateLimitService.class);
     private final EmailService emails = mock(EmailService.class);
     private final ContactProperties properties = new ContactProperties();
-    private final ContactEmailTemplate templates = new ContactEmailTemplate(properties);
+    private final ContactEmailTemplate templates = new ContactEmailTemplate(properties, "https://example.invalid/email-assets/brand-logo.png");
     private final ContactService service = new ContactService(limits, templates, emails);
     private final String ip = "192.0.2.10";
 
@@ -80,6 +80,28 @@ class ContactServiceTest {
 
         assertNotNull(service.submit(request, ip).getMessage());
         verify(emails, times(2)).sendEmail(any());
+    }
+
+    @Test
+    void bothEmailsReuseConfiguredBrandLogoAndFooter() {
+        for (EmailMessage email : java.util.List.of(
+                templates.buildTeamMessage(request), templates.buildAcknowledgement(request))) {
+            assertTrue(email.htmlContent().contains("https://example.invalid/email-assets/brand-logo.png"));
+            assertTrue(email.htmlContent().contains("width=\"100%\""));
+            assertTrue(email.htmlContent().contains(String.valueOf(java.time.Year.now().getValue())));
+            assertTrue(email.htmlContent().contains("A product of Infyro Inc."));
+            assertFalse(email.htmlContent().contains("width=\"100%%\""));
+        }
+    }
+
+    @Test
+    void logoIsOptionalAndUnsafeSchemeIsIgnored() {
+        for (String url : java.util.List.of("", "http://example.invalid/logo.png", "javascript:alert(1)")) {
+            var unbranded = new ContactEmailTemplate(properties, url);
+            assertFalse(unbranded.buildTeamMessage(request).htmlContent().contains("<img"));
+            assertFalse(unbranded.buildAcknowledgement(request).htmlContent().contains("<img"));
+            assertTrue(unbranded.buildAcknowledgement(request).htmlContent().contains("Infyro</span>"));
+        }
     }
 
     @Test
